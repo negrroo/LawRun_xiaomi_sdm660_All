@@ -1817,6 +1817,10 @@ struct task_struct {
 	/* unserialized, strictly 'current' */
 	unsigned in_execve:1; /* bit to tell LSMs we're in execve */
 	unsigned in_iowait:1;
+#ifdef CONFIG_LRU_GEN
+	/* whether the LRU algorithm may apply to the current fault */
+	unsigned in_lru_fault:1;
+#endif
 #ifdef CONFIG_MEMCG
 	unsigned memcg_may_oom:1;
 #endif

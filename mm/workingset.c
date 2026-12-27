@@ -12,6 +12,7 @@
 #include <linux/swap.h>
 #include <linux/fs.h>
 #include <linux/mm.h>
+#include <linux/mm_inline.h>
 
 /*
  *		Double CLOCK lists
@@ -202,6 +203,96 @@ static void unpack_shadow(void *shadow,
 	*distance = (refault - eviction) & mask;
 }
 
+#define EVICTION_SHIFT	(RADIX_TREE_EXCEPTIONAL_SHIFT + ZONES_SHIFT + NODES_SHIFT)
+#define EVICTION_MASK	(~0UL >> EVICTION_SHIFT)
+
+#ifdef CONFIG_LRU_GEN
+
+static int page_lru_refs(struct page *page)
+{
+	unsigned long flags = READ_ONCE(page->flags);
+
+	BUILD_BUG_ON(LRU_GEN_WIDTH + LRU_REFS_WIDTH > BITS_PER_LONG - EVICTION_SHIFT);
+
+	/* see the comment on MAX_NR_TIERS */
+	return flags & BIT(PG_workingset) ? (flags & LRU_REFS_MASK) >> LRU_REFS_PGOFF : 0;
+}
+
+void *lru_gen_eviction(struct page *page)
+{
+	int hist, tier;
+	unsigned long token;
+	unsigned long min_seq;
+	struct lruvec *lruvec;
+	struct lru_gen_struct *lrugen;
+	struct zone *zone = page_zone(page);
+	int type = page_is_file_cache(page);
+	int refs = page_lru_refs(page);
+	int delta = hpage_nr_pages(page);
+	bool workingset = PageWorkingset(page);
+
+	lruvec = mem_cgroup_zone_lruvec(zone, NULL);
+	lrugen = &lruvec->lrugen;
+	min_seq = READ_ONCE(lrugen->min_seq[type]);
+	token = (min_seq << LRU_REFS_WIDTH) | refs;
+
+	hist = lru_hist_from_seq(min_seq);
+	tier = lru_tier_from_refs(refs + workingset);
+	atomic_long_add(delta, &lrugen->evicted[hist][type][tier]);
+
+	return pack_shadow(token, zone);
+}
+
+void lru_gen_refault(struct page *page, void *shadow)
+{
+	int hist, tier, refs;
+	unsigned long token;
+	unsigned long min_seq;
+	struct lruvec *lruvec;
+	struct lru_gen_struct *lrugen;
+	struct zone *zone;
+	unsigned long entry = (unsigned long)shadow;
+	int zid, nid;
+	int type = page_is_file_cache(page);
+	int delta = hpage_nr_pages(page);
+
+	entry >>= RADIX_TREE_EXCEPTIONAL_SHIFT;
+	zid = entry & ((1UL << ZONES_SHIFT) - 1);
+	entry >>= ZONES_SHIFT;
+	nid = entry & ((1UL << NODES_SHIFT) - 1);
+	token = entry >> NODES_SHIFT;
+	zone = NODE_DATA(nid)->node_zones + zid;
+
+	if (page_zone(page) != zone)
+		return;
+
+	refs = token & (BIT(LRU_REFS_WIDTH) - 1);
+	token >>= LRU_REFS_WIDTH;
+
+	lruvec = mem_cgroup_zone_lruvec(zone, NULL);
+	lrugen = &lruvec->lrugen;
+	min_seq = READ_ONCE(lrugen->min_seq[type]);
+	if (token != (min_seq & (EVICTION_MASK >> LRU_REFS_WIDTH)))
+		return;
+
+	hist = lru_hist_from_seq(min_seq);
+	tier = lru_tier_from_refs(refs);
+	atomic_long_add(delta, &lrugen->refaulted[hist][type][tier]);
+	mod_zone_page_state(zone, WORKINGSET_REFAULT, delta);
+
+	/*
+	 * Count the following two cases as stalls:
+	 * 1. For pages accessed through page tables, hotter pages pushed out
+	 *    hot pages which refaulted immediately.
+	 * 2. For pages accessed through file descriptors, numbers of accesses
+	 *    might have been beyond the limit.
+	 */
+	if (lru_gen_in_fault() || refs == BIT(LRU_REFS_WIDTH))
+		SetPageWorkingset(page);
+}
+
+#endif /* CONFIG_LRU_GEN */
+
 /**
  * workingset_eviction - note the eviction of a page from memory
  * @mapping: address space the page was backing
@@ -214,6 +305,9 @@ void *workingset_eviction(struct address_space *mapping, struct page *page)
 {
 	struct zone *zone = page_zone(page);
 	unsigned long eviction;
+
+	if (lru_gen_enabled())
+		return lru_gen_eviction(page);
 
 	eviction = atomic_long_inc_return(&zone->inactive_age);
 	return pack_shadow(eviction, zone);
@@ -228,10 +322,15 @@ void *workingset_eviction(struct address_space *mapping, struct page *page)
  *
  * Returns %true if the page should be activated, %false otherwise.
  */
-bool workingset_refault(void *shadow)
+bool workingset_refault(struct page *page, void *shadow)
 {
 	unsigned long refault_distance;
 	struct zone *zone;
+
+	if (lru_gen_enabled()) {
+		lru_gen_refault(page, shadow);
+		return PageWorkingset(page);
+	}
 
 	unpack_shadow(shadow, &zone, &refault_distance);
 	inc_zone_state(zone, WORKINGSET_REFAULT);

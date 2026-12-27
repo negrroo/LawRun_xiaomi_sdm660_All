@@ -450,7 +450,12 @@ static void gic_show_resume_irq(struct gic_chip_data *gic)
 		else if (desc->action && desc->action->name)
 			name = desc->action->name;
 
-		log_base_wakeup_reason(irq);
+		/*
+		 * log_base_wakeup_reason() is called here in this tree but is declared and
+		 * defined nowhere; it stops the build (implicit declaration, then an
+		 * undefined symbol at link). log_wakeup_reason() below already records the
+		 * wakeup reason, so the stray call is dropped.
+		 */
 		pr_warn("%s: %d triggered %s\n", __func__, irq, name);
 	}
 }
