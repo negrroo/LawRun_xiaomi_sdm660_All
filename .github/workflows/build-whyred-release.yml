@@ -5,7 +5,7 @@ on:
     branches: [next-4.4-st79-donors]
     paths: ['.github/workflows/build-whyred-release.yml']
 env:
-  VER: '22.0'
+  VER: '23.0'
   REPO: LawRun_xiaomi_sdm660_All
 jobs:
   kernel:
@@ -133,6 +133,6 @@ jobs:
           mkdir out && mv $NAME out/
       - uses: actions/upload-artifact@v4
         with:
-          name: LawRun-660-whyred-22.0-${{ matrix.cam }}
+          name: LawRun-660-whyred-23.0-${{ matrix.cam }}
           path: out/
           compression-level: 0

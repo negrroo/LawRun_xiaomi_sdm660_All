@@ -5,7 +5,7 @@ on:
     branches: [next-4.4-st79-donors]
     paths: ['.github/workflows/build-wayne-release.yml']
 env:
-  VER: '09.0'
+  VER: '10.0'
   REPO: LawRun_xiaomi_sdm660_All
 jobs:
   kernel:
@@ -78,6 +78,6 @@ jobs:
           mkdir out && mv $NAME out/
       - uses: actions/upload-artifact@v4
         with:
-          name: LawRun-660-wayne-09.0
+          name: LawRun-660-wayne-10.0
           path: out/
           compression-level: 0
