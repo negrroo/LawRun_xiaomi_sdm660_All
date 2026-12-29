@@ -4038,7 +4038,9 @@ static bool shrink_zones(struct zonelist *zonelist, struct scan_control *sc)
 			/* need some check for avoid more shrink_zone() */
 		}
 
+#ifdef CONFIG_LRU_GEN
 		sc->reclaim_idx = classzone_idx;
+#endif
 		if (shrink_zone(zone, sc, zone_idx(zone) == classzone_idx))
 			reclaimable = true;
 
@@ -4558,7 +4560,9 @@ static bool kswapd_shrink_zone(struct zone *zone,
 						balance_gap, classzone_idx))
 		return true;
 
+#ifdef CONFIG_LRU_GEN
 	sc->reclaim_idx = classzone_idx;
+#endif
 	shrink_zone(zone, sc, zone_idx(zone) == classzone_idx);
 	shrink_slab_lmk(sc->gfp_mask, zone_to_nid(zone), NULL,
 			sc->nr_scanned, lru_pages);
