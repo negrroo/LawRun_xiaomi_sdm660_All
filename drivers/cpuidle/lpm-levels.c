@@ -102,7 +102,7 @@ module_param_named(sleep_disabled,
 
 s32 msm_cpuidle_get_deep_idle_latency(void)
 {
-	return 10;
+	return 2;
 }
 
 void lpm_suspend_wake_time(uint64_t wakeup_time)
