@@ -26,12 +26,11 @@ jobs:
           git clone -q --depth 1 -b 11.0 https://github.com/crdroidandroid/android_prebuilts_clang_host_linux-x86_clang-7211189 /opt/clang
           git clone -q --depth 1 -b lineage-18.1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9.git /opt/gcc
           git clone -q --depth 1 -b lineage-18.1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9 /opt/gcc32
-          git clone -q --depth 1 -b ci-overlays https://github.com/negrroo/${REPO} /opt/ov
       - name: Build ${{ matrix.cam }} ${{ matrix.fw }}
         run: |
           export PATH="/opt/clang/bin:/opt/gcc/bin:/opt/gcc32/bin:$PATH"
           export KBUILD_BUILD_USER=negrroo KBUILD_BUILD_HOST=lawrun
-          S=/opt/ov/Specifications/Whyred
+          S=$GITHUB_WORKSPACE/dtb-specs/Whyred
           [ "${{ matrix.fw }}" = Latest ] && Q=Qti_Support || Q=Qti_Nope
           rsync -r $S/Sk_CPU/ .
           rsync -r $S/$Q/ .
@@ -75,12 +74,11 @@ jobs:
           git clone -q --depth 1 -b 11.0 https://github.com/crdroidandroid/android_prebuilts_clang_host_linux-x86_clang-7211189 /opt/clang
           git clone -q --depth 1 -b lineage-18.1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9.git /opt/gcc
           git clone -q --depth 1 -b lineage-18.1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9 /opt/gcc32
-          git clone -q --depth 1 -b ci-overlays https://github.com/negrroo/${REPO} /opt/ov
       - name: Build dtb ${{ matrix.code }}
         run: |
           export PATH="/opt/clang/bin:/opt/gcc/bin:/opt/gcc32/bin:$PATH"
           export KBUILD_BUILD_USER=negrroo KBUILD_BUILD_HOST=lawrun
-          S=/opt/ov/Specifications/Whyred
+          S=$GITHUB_WORKSPACE/dtb-specs/Whyred
           Q=${{ matrix.q }}
           CPU=${{ matrix.cpu }}
           rsync -r $S/Sk_CPU/ .

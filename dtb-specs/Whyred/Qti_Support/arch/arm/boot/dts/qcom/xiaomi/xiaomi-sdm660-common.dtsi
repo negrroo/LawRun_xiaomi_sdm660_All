@@ -1,0 +1,76 @@
+/* Red led was used for powersupply of White led */
+&red_led {
+	linux,name = "white";
+	qcom,duty-ms = <20>;
+	qcom,start-idx = <1>;
+	qcom,duty-pcts = [ 00 05 0A 0F 14 1D 28 32 3C 4B 64 ];
+	qcom,idx-len = <11>;
+	qcom,pause-lo = <2000>;
+	qcom,pause-hi = <1000>;
+	qcom,ramp-step-ms = <100>;
+	qcom,lut-flags = <31>; /* loop, ramp up, reverse, pause hi, pause lo */
+	qcom,use-blink;
+};
+
+&spmi_bus {
+	qcom,pm660@1 {
+		/delete-node/ qcom,haptics@c000;
+		pm660_haptics: qcom,haptics@c000 {
+			compatible = "qcom,pm660-haptics";
+			reg = <0xc000 0x100>;
+			interrupts = <0x1 0xc0 0x0 IRQ_TYPE_EDGE_BOTH>,
+					<0x1 0xc0 0x1 IRQ_TYPE_EDGE_BOTH>;
+			interrupt-names = "hap-sc-irq", "hap-play-irq";
+			qcom,actuator-type = "lra";
+			qcom,vmax-mv = <3200>;
+			qcom,ilim-ma = <800>;
+			qcom,en-brake;
+			qcom,play-rate-us = <6667>;
+			qcom,misc-clk-trim-error-reg = <0xf3>;
+			qcom,lra-high-z = "opt0";
+			qcom,lra-auto-res-mode = "qwd";
+			qcom,lra-res-cal-period = <4>;
+			qcom,sc-dbc-cycles = <8>;
+			wf_0 {
+				/* CLICK */
+				qcom,effect-id = <0>;
+				qcom,wf-vmax-mv = <3200>;
+				qcom,wf-pattern = [3e 3e 3e];
+				qcom,wf-brake-pattern = [01 00 00 00];
+			};
+			wf_1 {
+				/* DOUBLE CLICK */
+				qcom,effect-id = <1>;
+				qcom,wf-vmax-mv = <3200>;
+				qcom,wf-pattern = [7e 7e 02 02 02 02 02 02];
+				qcom,wf-repeat-count = <2>;
+				qcom,wf-s-repeat-count = <1>;
+			};
+			wf_2 {
+				/* TICK */
+				qcom,effect-id = <2>;
+				qcom,wf-vmax-mv = <3200>;
+				qcom,wf-pattern = [7e 7e];
+			};
+			wf_3 {
+				/* THUD */
+				qcom,effect-id = <3>;
+				qcom,wf-vmax-mv = <3200>;
+				qcom,wf-pattern = [7e 7e 7e];
+			};
+			wf_4 {
+				/* POP */
+				qcom,effect-id = <4>;
+				qcom,wf-vmax-mv = <3200>;
+				qcom,wf-pattern = [7e 7e];
+			};
+			wf_5 {
+				/* HEAVY CLICK */
+				qcom,effect-id = <5>;
+				qcom,wf-vmax-mv = <3200>;
+				qcom,wf-pattern = [7e 7e 7e];
+				qcom,wf-play-rate-us = <6667>;
+			};
+		};
+	};
+};
