@@ -2,7 +2,7 @@ name: Build sdm660 wayne release installer (Station recipe)
 on:
   workflow_dispatch:
   push:
-    branches: [next-4.4-st79-donors]
+    branches: [lawrun_boot]
     paths: ['.github/workflows/build-wayne-release.yml']
 env:
   VER: '10.0'
